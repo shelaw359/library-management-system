@@ -1,0 +1,171 @@
+@baseUrl = http://localhost:3000
+
+### ---------- AUTH ----------
+
+### Register a patron
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "patron@example.com",
+  "password": "Password123"
+}
+
+### Login as the patron
+# @name patronLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "patron@example.com",
+  "password": "Password123"
+}
+
+### Login as the librarian (promote this user to LIBRARIAN in Prisma Studio first)
+# @name librarianLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "reader@example.com",
+  "password": "Password123"
+}
+
+### Wrong password: expect 401
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "patron@example.com",
+  "password": "wrong-password"
+}
+
+### Short password: expect 400
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "x@example.com",
+  "password": "123"
+}
+
+### ---------- GENRES ----------
+
+### List genres
+GET {{baseUrl}}/genres
+
+### Create a genre
+# @name newGenre
+POST {{baseUrl}}/genres
+Content-Type: application/json
+
+{
+  "name": "Horror"
+}
+
+### Get the genre you just created
+GET {{baseUrl}}/genres/{{newGenre.response.body.id}}
+
+### Update it
+PATCH {{baseUrl}}/genres/{{newGenre.response.body.id}}
+Content-Type: application/json
+
+{
+  "name": "Horror Fiction"
+}
+
+### Delete it
+DELETE {{baseUrl}}/genres/{{newGenre.response.body.id}}
+
+### Validation: empty name, expect 400
+POST {{baseUrl}}/genres
+Content-Type: application/json
+
+{
+  "name": ""
+}
+
+### ---------- BOOKS (public reads) ----------
+
+### List books (first page of 10)
+GET {{baseUrl}}/books
+
+### Page 2, 5 per page
+GET {{baseUrl}}/books?page=2&limit=5
+
+### Search by title or author
+GET {{baseUrl}}/books?search=le guin
+
+### Filter by genre
+GET {{baseUrl}}/books?genreId=1
+
+### Genre + search + pagination together
+GET {{baseUrl}}/books?genreId=2&search=dune&page=1&limit=5
+
+### One book
+GET {{baseUrl}}/books/1
+
+### ---------- BOOKS (guarded writes) ----------
+
+### No token: expect 401
+POST {{baseUrl}}/books
+Content-Type: application/json
+
+{
+  "title": "The Odyssey",
+  "author": "Homer",
+  "isbn": "9780140449136",
+  "totalCopies": 2,
+  "genreId": 1
+}
+
+### Patron token: expect 403
+POST {{baseUrl}}/books
+Content-Type: application/json
+Authorization: Bearer {{patronLogin.response.body.access_token}}
+
+{
+  "title": "The Odyssey",
+  "author": "Homer",
+  "isbn": "9780140449136",
+  "totalCopies": 2,
+  "genreId": 1
+}
+
+### Librarian creates a book: expect 201
+# @name newBook
+POST {{baseUrl}}/books
+Content-Type: application/json
+Authorization: Bearer {{librarianLogin.response.body.access_token}}
+
+{
+  "title": "The Odyssey",
+  "author": "Homer",
+  "isbn": "9780140449136",
+  "totalCopies": 2,
+  "genreId": 1
+}
+
+### Librarian updates it
+PATCH {{baseUrl}}/books/{{newBook.response.body.id}}
+Content-Type: application/json
+Authorization: Bearer {{librarianLogin.response.body.access_token}}
+
+{
+  "title": "The Odyssey (Penguin)"
+}
+
+### Librarian deletes it
+DELETE {{baseUrl}}/books/{{newBook.response.body.id}}
+Authorization: Bearer {{librarianLogin.response.body.access_token}}
+
+### Validation: bad ISBN and empty title, expect 400
+POST {{baseUrl}}/books
+Content-Type: application/json
+Authorization: Bearer {{librarianLogin.response.body.access_token}}
+
+{
+  "title": "",
+  "isbn": "123",
+  "genreId": 1
+}
