@@ -50,8 +50,6 @@ export function ReadingListProvider({ children }) {
   )
 }
 
-// A small helper so components can write useReadingList() instead of useContext(...)
-// eslint-disable-next-line react-refresh/only-export-components
 export function useReadingList() {
   const context = useContext(ReadingListContext)
   if (!context) {
