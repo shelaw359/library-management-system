@@ -169,3 +169,186 @@ Authorization: Bearer {{librarianLogin.response.body.access_token}}
   "isbn": "123",
   "genreId": 1
 }
+
+
+
+
+
+
+@baseUrl = http://localhost:3000
+
+### 1. Login as the patron (send this FIRST): expect 200
+# @name patronLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "patron@example.com",
+  "password": "Password123"
+}
+
+### 2. Book Room A, 10:00 to 11:00: expect 201
+# @name newBooking
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+Authorization: Bearer {{patronLogin.response.body.access_token}}
+
+{
+  "spaceId": 1,
+  "date": "2027-01-15",
+  "startTime": "10:00",
+  "endTime": "11:00"
+}
+
+### 3. Exact same slot: expect 409
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+Authorization: Bearer {{patronLogin.response.body.access_token}}
+
+{
+  "spaceId": 1,
+  "date": "2027-01-15",
+  "startTime": "10:00",
+  "endTime": "11:00"
+}
+
+### 4. Starts inside the existing booking: expect 409
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+Authorization: Bearer {{patronLogin.response.body.access_token}}
+
+{
+  "spaceId": 1,
+  "date": "2027-01-15",
+  "startTime": "10:30",
+  "endTime": "11:30"
+}
+
+### 5. Surrounds the existing booking: expect 409
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+Authorization: Bearer {{patronLogin.response.body.access_token}}
+
+{
+  "spaceId": 1,
+  "date": "2027-01-15",
+  "startTime": "09:00",
+  "endTime": "12:00"
+}
+
+### 6. Back-to-back, starts when the other ends: expect 201
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+Authorization: Bearer {{patronLogin.response.body.access_token}}
+
+{
+  "spaceId": 1,
+  "date": "2027-01-15",
+  "startTime": "11:00",
+  "endTime": "12:00"
+}
+
+### 7. Same time, different room: expect 201
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+Authorization: Bearer {{patronLogin.response.body.access_token}}
+
+{
+  "spaceId": 2,
+  "date": "2027-01-15",
+  "startTime": "10:00",
+  "endTime": "11:00"
+}
+
+### 8. Same time, different day: expect 201
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+Authorization: Bearer {{patronLogin.response.body.access_token}}
+
+{
+  "spaceId": 1,
+  "date": "2027-01-16",
+  "startTime": "10:00",
+  "endTime": "11:00"
+}
+
+### 9. End before start: expect 400
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+Authorization: Bearer {{patronLogin.response.body.access_token}}
+
+{
+  "spaceId": 1,
+  "date": "2027-01-20",
+  "startTime": "14:00",
+  "endTime": "13:00"
+}
+
+### 10. Date in the past: expect 400
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+Authorization: Bearer {{patronLogin.response.body.access_token}}
+
+{
+  "spaceId": 1,
+  "date": "2020-01-01",
+  "startTime": "10:00",
+  "endTime": "11:00"
+}
+
+### 11. Bad time format: expect 400
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+Authorization: Bearer {{patronLogin.response.body.access_token}}
+
+{
+  "spaceId": 1,
+  "date": "2027-01-20",
+  "startTime": "9:00",
+  "endTime": "10:00"
+}
+
+### 12. Space that does not exist: expect 404
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+Authorization: Bearer {{patronLogin.response.body.access_token}}
+
+{
+  "spaceId": 99,
+  "date": "2027-01-20",
+  "startTime": "10:00",
+  "endTime": "11:00"
+}
+
+### 13. No token: expect 401
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+
+{
+  "spaceId": 1,
+  "date": "2027-01-20",
+  "startTime": "10:00",
+  "endTime": "11:00"
+}
+
+### 14. My bookings: expect 200 and a list
+GET {{baseUrl}}/bookings/mine
+Authorization: Bearer {{patronLogin.response.body.access_token}}
+
+### 15. Cancel the first booking: expect 200, status CANCELLED
+PATCH {{baseUrl}}/bookings/{{newBooking.response.body.id}}/cancel
+Authorization: Bearer {{patronLogin.response.body.access_token}}
+
+### 16. Book the same slot again, now free: expect 201
+POST {{baseUrl}}/bookings
+Content-Type: application/json
+Authorization: Bearer {{patronLogin.response.body.access_token}}
+
+{
+  "spaceId": 1,
+  "date": "2027-01-15",
+  "startTime": "10:00",
+  "endTime": "11:00"
+}
+### 
+POST 

@@ -27,6 +27,14 @@ const sampleBooks = [
   { title: "Born a Crime", author: "Trevor Noah", genre: "Biography", isbn: "9780399588174" },
 ];
 
+// Same rooms as the React booking dropdown, in the same order
+const sampleSpaces = [
+  { name: "Room A", capacity: 4 },
+  { name: "Room B", capacity: 6 },
+  { name: "Quiet Study Pod", capacity: 1 },
+  { name: "Group Hall", capacity: 12 },
+];
+
 async function main() {
   const genreMap = new Map<string, number>();
 
@@ -60,7 +68,17 @@ async function main() {
     });
   }
 
-  console.log(`Seeded ${genreNames.length} genres and ${sampleBooks.length} books.`);
+  for (const space of sampleSpaces) {
+    await prisma.space.upsert({
+      where: { name: space.name },
+      update: {},
+      create: space,
+    });
+  }
+
+  console.log(
+    `Seeded ${genreNames.length} genres, ${sampleBooks.length} books and ${sampleSpaces.length} spaces.`,
+  );
 }
 
 main()
